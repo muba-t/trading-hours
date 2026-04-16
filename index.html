@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>trading hours · market countdown</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 10% 20%, #0B0F1C, #03050A);
+            min-height: 100vh;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.5rem;
+        }
+
+        .app {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        h1 {
+            font-size: 2.4rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            background: linear-gradient(130deg, #F2F6FF, #A5B9FF);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .current-time {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #cbd5ff;
+            background: rgba(18, 25, 45, 0.8);
+            backdrop-filter: blur(4px);
+            display: inline-block;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            border: 1px solid rgba(120, 180, 255, 0.3);
+            margin-top: 0.25rem;
+        }
+
+        .markets-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(340px, 380px));
+            gap: 8rem;
+            justify-content: center;
+            margin: 2rem 0 2rem;
+        }
+
+        .card {
+            background: rgba(12, 18, 28, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            padding: 1.6rem 1.6rem 1.8rem;
+            transition: all 0.25s ease;
+            border: 1px solid rgba(72, 130, 255, 0.2);
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .card:hover {
+            border-color: rgba(96, 165, 250, 0.6);
+            background: rgba(16, 24, 36, 0.85);
+            transform: translateY(-3px);
+        }
+
+        .session-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .session-name {
+            font-size: 1.8rem;
+            font-weight: 650;
+            letter-spacing: -0.3px;
+            background: linear-gradient(120deg, #FFFFFF, #C0D0FF);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .status-badge {
+            font-weight: 700;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.7rem;
+            border-radius: 30px;
+            background: #0f1422;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-badge.open {
+            color: #2dd4bf;
+            background: rgba(45, 212, 191, 0.12);
+            border: 1px solid rgba(45,212,191,0.3);
+        }
+
+        .status-badge.closed {
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid rgba(251,191,36,0.25);
+        }
+
+        .dot {
+            font-size: 0.8rem;
+            line-height: 1;
+            font-weight: 700;
+        }
+
+        .status-badge.open .dot {
+            color: #2dd4bf;
+            text-shadow: 0 0 2px #2dd4bf;
+        }
+
+        .status-badge.closed .dot {
+            color: #fbbf24;
+            text-shadow: 0 0 2px #fbbf24;
+        }
+
+        .timer-block {
+            background: #070B14;
+            border-radius: 1.8rem;
+            padding: 1rem 0.8rem;
+            text-align: center;
+            margin: 1rem 0 0.8rem;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .countdown-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #a5b4fc;
+            letter-spacing: 1px;
+            margin-bottom: 0.25rem;
+        }
+
+        .countdown {
+            font-family: 'JetBrains Mono', 'SF Mono', monospace;
+            font-size: 2.4rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #F0F4FF, #CBD5FF);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin: 0.2rem 0;
+            line-height: 1.2;
+        }
+
+        .progress-container {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 20px;
+            height: 6px;
+            width: 100%;
+            margin: 0.5rem 0 0.8rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 20px;
+            transition: width 0.2s linear;
+        }
+
+        .progress-fill.open {
+            background: linear-gradient(90deg, #2dd4bf, #14b8a6);
+            box-shadow: 0 0 4px #2dd4bf;
+        }
+
+        .progress-fill.closed {
+            background: linear-gradient(90deg, #fbbf24, #d97706);
+            box-shadow: 0 0 3px #fbbf24;
+        }
+
+        .session-details {
+            margin-top: 0.8rem;
+            font-size: 0.8rem;
+            color: #cbd5e6;
+            border-top: 1px solid #2a3655;
+            padding-top: 0.8rem;
+        }
+
+        .session-range {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 0.4rem;
+        }
+
+        .clock-icon {
+            font-size: 0.9rem;
+            color: #8a9bd6;
+            font-weight: 400;
+        }
+
+        .range-text {
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+
+        .scheduled-line {
+            color: #b9c8ff;
+            font-weight: 600;
+            font-size: 0.75rem;
+            margin-left: 1.4rem;
+            opacity: 0.95;
+        }
+
+        .edit-footnote {
+            text-align: center;
+            margin-top: 2.5rem;
+            font-size: 0.75rem;
+            background: rgba(0, 0, 0, 0.4);
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 0.5rem 1.2rem;
+            border-radius: 60px;
+            color: #a0b0da;
+            backdrop-filter: blur(4px);
+        }
+
+        .edit-footnote code {
+            background: #00000050;
+            padding: 0.2rem 0.4rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            color: #facc15;
+        }
+
+        @media (max-width: 700px) {
+            .markets-grid {
+                grid-template-columns: 1fr;
+                gap: 1.2rem;
+            }
+            .card {
+                padding: 1.2rem;
+            }
+            .countdown {
+                font-size: 1.8rem;
+                letter-spacing: 2px;
+            }
+            .session-name {
+                font-size: 1.5rem;
+            }
+            .current-time {
+                font-size: 0.85rem;
+            }
+            .session-details {
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="hero">
+        <h1>Trading Hours</h1>
+        <div class="current-time" id="currentTimeDisplay">--:--:-- ET</div>
+    </div>
+
+    <div class="markets-grid" id="marketsGrid"></div>
+
+    <div class="edit-footnote">
+        🎛️ times in ET. Weekend detection: Asia opens Sunday 7pm; Frankfurt/London/NY closed until Monday.
+    </div>
+</div>
+
+<script>
+    // ==========================================================
+    // SESSION TIMES IN NEW YORK TIME (ET)
+    // - Renamed "USA" to "NEW YORK"
+    // - Original color scheme restored (dark blue gradient background)
+    // - All logic unchanged (weekend, overnight, progress bars)
+    // ==========================================================
+    
+    const marketsNY = [
+        {
+            name: "ASIA",
+            openTimeET: "7:00 PM",
+            closeTimeET: "3:00 AM",
+            allowSundayOpen: true
+        },
+        {
+            name: "FRANKFURT",
+            openTimeET: "2:00 AM",
+            closeTimeET: "10:00 AM",
+            allowSundayOpen: false
+        },
+        {
+            name: "LONDON",
+            openTimeET: "3:00 AM",
+            closeTimeET: "11:30 AM",
+            allowSundayOpen: false
+        },
+        {
+            name: "NEW YORK",
+            openTimeET: "9:30 AM",
+            closeTimeET: "4:00 PM",
+            allowSundayOpen: false
+        }
+    ];
+
+    function parse12hTo24h(time12h) {
+        const trimmed = time12h.trim().toUpperCase();
+        let isPM = trimmed.includes('PM');
+        let timePart = trimmed.replace(/AM|PM/, '').trim();
+        let parts = timePart.split(':');
+        let hours = parseInt(parts[0], 10);
+        let minutes = parts.length > 1 ? parseInt(parts[1], 10) : 0;
+        if (isPM && hours !== 12) hours += 12;
+        if (!isPM && hours === 12) hours = 0;
+        return { hour24: hours, minute: minutes };
+    }
+
+    function getCurrentETComponents() {
+        const now = new Date();
+        const formatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/New_York',
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: 'numeric',
+            second: 'numeric',
+            hour12: false,
+            weekday: 'long'
+        });
+        const parts = formatter.formatToParts(now);
+        let result = {};
+        for (const p of parts) {
+            result[p.type] = p.type === 'weekday' ? p.value : parseInt(p.value, 10);
+        }
+        result.month = result.month - 1;
+        return result;
+    }
+
+    function etDateTimeToUTC(year, month, day, hour24, minute) {
+        const tempUTCDate = Date.UTC(year, month, day, hour24, minute, 0);
+        const tempDate = new Date(tempUTCDate);
+        const offsetFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/New_York',
+            timeZoneName: 'longOffset'
+        });
+        const offsetParts = offsetFormatter.formatToParts(tempDate);
+        let offsetStr = '';
+        for (const p of offsetParts) {
+            if (p.type === 'timeZoneName') offsetStr = p.value;
+        }
+        let offsetMinutes = 0;
+        const match = offsetStr.match(/GMT([+-]\d{1,2}(?::\d{2})?)/);
+        if (match) {
+            let sign = match[1][0];
+            let val = match[1].slice(1);
+            let hoursOffset = parseInt(val.split(':')[0], 10);
+            let minsOffset = val.includes(':') ? parseInt(val.split(':')[1], 10) : 0;
+            offsetMinutes = hoursOffset * 60 + minsOffset;
+            if (sign === '-') offsetMinutes = -offsetMinutes;
+        } else {
+            const dstStart = new Date(Date.UTC(year, 2, 8 + (14 - new Date(year, 2, 1).getDay()), 7, 0, 0));
+            const dstEnd = new Date(Date.UTC(year, 10, 1 + (7 - new Date(year, 10, 1).getDay()), 6, 0, 0));
+            const isDST = (tempUTCDate >= dstStart.getTime() && tempUTCDate < dstEnd.getTime());
+            offsetMinutes = isDST ? -240 : -300;
+        }
+        return tempUTCDate - offsetMinutes * 60000;
+    }
+
+    function getTimestamp(year, month, day, hour, minute) {
+        return etDateTimeToUTC(year, month, day, hour, minute);
+    }
+
+    function getSessionStatusWithProgress(openTimeET, closeTimeET, allowSundayOpen) {
+        const nowET = getCurrentETComponents();
+        const nowUTC = Date.now();
+        const weekday = nowET.weekday;
+        
+        // Saturday branch with allowSundayOpen awareness
+        if (weekday === 'Saturday') {
+            let daysUntilTarget = allowSundayOpen ? 1 : 2;
+            let targetDay = nowET.day + daysUntilTarget;
+            let targetYear = nowET.year;
+            let targetMonth = nowET.month;
+            let tempDate = new Date(Date.UTC(targetYear, targetMonth, targetDay));
+            if (tempDate.getUTCMonth() !== targetMonth) {
+                targetMonth = tempDate.getUTCMonth();
+                targetYear = tempDate.getUTCFullYear();
+                targetDay = tempDate.getUTCDate();
+            }
+            const open24 = parse12hTo24h(openTimeET);
+            const nextOpenTimestamp = getTimestamp(targetYear, targetMonth, targetDay, open24.hour24, open24.minute);
+            
+            let fridayDay = nowET.day - 1;
+            let fridayYear = nowET.year, fridayMonth = nowET.month;
+            let fridayTemp = new Date(Date.UTC(fridayYear, fridayMonth, fridayDay));
+            if (fridayTemp.getUTCMonth() !== fridayMonth) {
+                fridayMonth = fridayTemp.getUTCMonth();
+                fridayYear = fridayTemp.getUTCFullYear();
+                fridayDay = fridayTemp.getUTCDate();
+            }
+            const close24 = parse12hTo24h(closeTimeET);
+            const fridayCloseTimestamp = getTimestamp(fridayYear, fridayMonth, fridayDay, close24.hour24, close24.minute);
+            
+            let progress = 0;
+            if (nowUTC >= fridayCloseTimestamp && nextOpenTimestamp > fridayCloseTimestamp) {
+                const elapsed = nowUTC - fridayCloseTimestamp;
+                const total = nextOpenTimestamp - fridayCloseTimestamp;
+                progress = Math.min(100, Math.max(0, (elapsed / total) * 100));
+            }
+            const msDiff = nextOpenTimestamp - nowUTC;
+            const totalSec = Math.max(0, Math.floor(msDiff / 1000));
+            const days = Math.floor(totalSec / 86400);
+            const hours = Math.floor((totalSec % 86400) / 3600);
+            const minutes = Math.floor((totalSec % 3600) / 60);
+            const seconds = totalSec % 60;
+            let countdown = "";
+            if (days > 0) countdown += `${days}d `;
+            countdown += `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            const nextEventDateObj = new Date(nextOpenTimestamp);
+            const nextEventET = nextEventDateObj.toLocaleString('en-US', {
+                timeZone: 'America/New_York',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+            return {
+                status: "closed",
+                nextEventType: "open",
+                countdown: countdown,
+                nextEventTime: nextEventET,
+                progress: progress,
+                scheduledTime: openTimeET
+            };
+        }
+        
+        // Sunday handling
+        if (weekday === 'Sunday') {
+            if (allowSundayOpen) {
+                const open24 = parse12hTo24h(openTimeET);
+                const close24 = parse12hTo24h(closeTimeET);
+                const currentMinutes = nowET.hour * 60 + nowET.minute;
+                const openMinutes = open24.hour24 * 60 + open24.minute;
+                const closeMinutes = close24.hour24 * 60 + close24.minute;
+                if (currentMinutes >= openMinutes || currentMinutes < closeMinutes) {
+                    let closeDay = nowET.day + 1;
+                    let openTimestamp = getTimestamp(nowET.year, nowET.month, nowET.day, open24.hour24, open24.minute);
+                    let closeTimestamp = getTimestamp(nowET.year, nowET.month, closeDay, close24.hour24, close24.minute);
+                    let periodStart = openTimestamp;
+                    let periodEnd = closeTimestamp;
+                    let nextEventTimestamp = closeTimestamp;
+                    let progress = 0;
+                    if (periodStart && periodEnd && periodEnd > periodStart) {
+                        const elapsed = nowUTC - periodStart;
+                        const total = periodEnd - periodStart;
+                        progress = Math.min(100, Math.max(0, (elapsed / total) * 100));
+                    }
+                    const msDiff = nextEventTimestamp - nowUTC;
+                    const totalSec = Math.max(0, Math.floor(msDiff / 1000));
+                    const days = Math.floor(totalSec / 86400);
+                    const hours = Math.floor((totalSec % 86400) / 3600);
+                    const minutes = Math.floor((totalSec % 3600) / 60);
+                    const seconds = totalSec % 60;
+                    let countdown = "";
+                    if (days > 0) countdown += `${days}d `;
+                    countdown += `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    const nextEventDateObj = new Date(nextEventTimestamp);
+                    const nextEventET = nextEventDateObj.toLocaleString('en-US', {
+                        timeZone: 'America/New_York',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        hour12: true
+                    });
+                    return {
+                        status: "open",
+                        nextEventType: "close",
+                        countdown: countdown,
+                        nextEventTime: nextEventET,
+                        progress: progress,
+                        scheduledTime: closeTimeET
+                    };
+                } else {
+                    const nextOpenTimestamp = getTimestamp(nowET.year, nowET.month, nowET.day, open24.hour24, open24.minute);
+                    let fridayDay = nowET.day - 2;
+                    let fridayYear = nowET.year, fridayMonth = nowET.month;
+                    let fridayTemp = new Date(Date.UTC(fridayYear, fridayMonth, fridayDay));
+                    if (fridayTemp.getUTCMonth() !== fridayMonth) {
+                        fridayMonth = fridayTemp.getUTCMonth();
+                        fridayYear = fridayTemp.getUTCFullYear();
+                        fridayDay = fridayTemp.getUTCDate();
+                    }
+                    const close24Fri = parse12hTo24h(closeTimeET);
+                    const fridayCloseTimestamp = getTimestamp(fridayYear, fridayMonth, fridayDay, close24Fri.hour24, close24Fri.minute);
+                    let progress = 0;
+                    if (nowUTC >= fridayCloseTimestamp && nextOpenTimestamp > fridayCloseTimestamp) {
+                        const elapsed = nowUTC - fridayCloseTimestamp;
+                        const total = nextOpenTimestamp - fridayCloseTimestamp;
+                        progress = Math.min(100, Math.max(0, (elapsed / total) * 100));
+                    }
+                    const msDiff = nextOpenTimestamp - nowUTC;
+                    const totalSec = Math.max(0, Math.floor(msDiff / 1000));
+                    const days = Math.floor(totalSec / 86400);
+                    const hours = Math.floor((totalSec % 86400) / 3600);
+                    const minutes = Math.floor((totalSec % 3600) / 60);
+                    const seconds = totalSec % 60;
+                    let countdown = "";
+                    if (days > 0) countdown += `${days}d `;
+                    countdown += `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    const nextEventDateObj = new Date(nextOpenTimestamp);
+                    const nextEventET = nextEventDateObj.toLocaleString('en-US', {
+                        timeZone: 'America/New_York',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        hour12: true
+                    });
+                    return {
+                        status: "closed",
+                        nextEventType: "open",
+                        countdown: countdown,
+                        nextEventTime: nextEventET,
+                        progress: progress,
+                        scheduledTime: openTimeET
+                    };
+                }
+            } else {
+                let daysUntilMonday = 1;
+                let targetDay = nowET.day + daysUntilMonday;
+                let targetYear = nowET.year;
+                let targetMonth = nowET.month;
+                let tempDate = new Date(Date.UTC(targetYear, targetMonth, targetDay));
+                if (tempDate.getUTCMonth() !== targetMonth) {
+                    targetMonth = tempDate.getUTCMonth();
+                    targetYear = tempDate.getUTCFullYear();
+                    targetDay = tempDate.getUTCDate();
+                }
+                const open24 = parse12hTo24h(openTimeET);
+                const nextOpenTimestamp = getTimestamp(targetYear, targetMonth, targetDay, open24.hour24, open24.minute);
+                let fridayDay = nowET.day - 2;
+                let fridayYear = nowET.year, fridayMonth = nowET.month;
+                let fridayTemp = new Date(Date.UTC(fridayYear, fridayMonth, fridayDay));
+                if (fridayTemp.getUTCMonth() !== fridayMonth) {
+                    fridayMonth = fridayTemp.getUTCMonth();
+                    fridayYear = fridayTemp.getUTCFullYear();
+                    fridayDay = fridayTemp.getUTCDate();
+                }
+                const close24 = parse12hTo24h(closeTimeET);
+                const fridayCloseTimestamp = getTimestamp(fridayYear, fridayMonth, fridayDay, close24.hour24, close24.minute);
+                let progress = 0;
+                if (nowUTC >= fridayCloseTimestamp && nextOpenTimestamp > fridayCloseTimestamp) {
+                    const elapsed = nowUTC - fridayCloseTimestamp;
+                    const total = nextOpenTimestamp - fridayCloseTimestamp;
+                    progress = Math.min(100, Math.max(0, (elapsed / total) * 100));
+                }
+                const msDiff = nextOpenTimestamp - nowUTC;
+                const totalSec = Math.max(0, Math.floor(msDiff / 1000));
+                const days = Math.floor(totalSec / 86400);
+                const hours = Math.floor((totalSec % 86400) / 3600);
+                const minutes = Math.floor((totalSec % 3600) / 60);
+                const seconds = totalSec % 60;
+                let countdown = "";
+                if (days > 0) countdown += `${days}d `;
+                countdown += `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                const nextEventDateObj = new Date(nextOpenTimestamp);
+                const nextEventET = nextEventDateObj.toLocaleString('en-US', {
+                    timeZone: 'America/New_York',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    hour12: true
+                });
+                return {
+                    status: "closed",
+                    nextEventType: "open",
+                    countdown: countdown,
+                    nextEventTime: nextEventET,
+                    progress: progress,
+                    scheduledTime: openTimeET
+                };
+            }
+        }
+        
+        // Normal weekday logic (Monday-Friday)
+        const open24 = parse12hTo24h(openTimeET);
+        const close24 = parse12hTo24h(closeTimeET);
+        const isOvernight = (close24.hour24 < open24.hour24) ||
+                            (close24.hour24 === open24.hour24 && close24.minute < open24.minute);
+        const currentMinutes = nowET.hour * 60 + nowET.minute;
+        const openMinutes = open24.hour24 * 60 + open24.minute;
+        const closeMinutes = close24.hour24 * 60 + close24.minute;
+        let status, nextEventType, nextEventTimestamp, periodStart, periodEnd;
+        
+        if (isOvernight) {
+            if (currentMinutes >= openMinutes || currentMinutes < closeMinutes) {
+                status = "open";
+                nextEventType = "close";
+                let closeDay = nowET.day;
+                if (currentMinutes >= openMinutes) closeDay = nowET.day + 1;
+                let openTimestamp = getTimestamp(nowET.year, nowET.month, nowET.day, open24.hour24, open24.minute);
+                let closeTimestamp = getTimestamp(nowET.year, nowET.month, closeDay, close24.hour24, close24.minute);
+                if (currentMinutes < closeMinutes) {
+                    openTimestamp = getTimestamp(nowET.year, nowET.month, nowET.day - 1, open24.hour24, open24.minute);
+                }
+                periodStart = openTimestamp;
+                periodEnd = closeTimestamp;
+                nextEventTimestamp = closeTimestamp;
+            } else {
+                status = "closed";
+                nextEventType = "open";
+                let openDay = nowET.day;
+                if (currentMinutes >= closeMinutes && currentMinutes < openMinutes) openDay = nowET.day;
+                else openDay = nowET.day + 1;
+                let closeTimestamp = getTimestamp(nowET.year, nowET.month, nowET.day, close24.hour24, close24.minute);
+                if (closeTimestamp > nowUTC) {
+                    closeTimestamp = getTimestamp(nowET.year, nowET.month, nowET.day - 1, close24.hour24, close24.minute);
+                }
+                const nextOpenTimestamp = getTimestamp(nowET.year, nowET.month, openDay, open24.hour24, open24.minute);
+                periodStart = closeTimestamp;
+                periodEnd = nextOpenTimestamp;
+                nextEventTimestamp = nextOpenTimestamp;
+            }
+        } else {
+            const openTimestamp = getTimestamp(nowET.year, nowET.month, nowET.day, open24.hour24, open24.minute);
+            const closeTimestamp = getTimestamp(nowET.year, nowET.month, nowET.day, close24.hour24, close24.minute);
+            if (currentMinutes >= openMinutes && currentMinutes < closeMinutes) {
+                status = "open";
+                nextEventType = "close";
+                periodStart = openTimestamp;
+                periodEnd = closeTimestamp;
+                nextEventTimestamp = closeTimestamp;
+            } else {
+                status = "closed";
+                nextEventType = "open";
+                let nextOpenTimestamp, prevCloseTimestamp;
+                if (currentMinutes < openMinutes) {
+                    prevCloseTimestamp = getTimestamp(nowET.year, nowET.month, nowET.day - 1, close24.hour24, close24.minute);
+                    nextOpenTimestamp = openTimestamp;
+                } else {
+                    prevCloseTimestamp = closeTimestamp;
+                    nextOpenTimestamp = getTimestamp(nowET.year, nowET.month, nowET.day + 1, open24.hour24, open24.minute);
+                }
+                periodStart = prevCloseTimestamp;
+                periodEnd = nextOpenTimestamp;
+                nextEventTimestamp = nextOpenTimestamp;
+            }
+        }
+        
+        let progress = 0;
+        if (periodStart && periodEnd && periodEnd > periodStart) {
+            const elapsed = nowUTC - periodStart;
+            const total = periodEnd - periodStart;
+            progress = Math.min(100, Math.max(0, (elapsed / total) * 100));
+        }
+        const msDiff = nextEventTimestamp - nowUTC;
+        const totalSec = Math.max(0, Math.floor(msDiff / 1000));
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const minutes = Math.floor((totalSec % 3600) / 60);
+        const seconds = totalSec % 60;
+        let countdown = "";
+        if (days > 0) countdown += `${days}d `;
+        countdown += `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        const nextEventDateObj = new Date(nextEventTimestamp);
+        const nextEventET = nextEventDateObj.toLocaleString('en-US', {
+            timeZone: 'America/New_York',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+        });
+        const scheduledTime = nextEventType === 'open' ? openTimeET : closeTimeET;
+        return {
+            status,
+            nextEventType,
+            countdown,
+            nextEventTime: nextEventET,
+            progress,
+            scheduledTime
+        };
+    }
+    
+    // UI rendering
+    let intervalId = null;
+    const cardRefs = new Map();
+    
+    function updateCurrentTime() {
+        const timeElement = document.getElementById('currentTimeDisplay');
+        if (timeElement) {
+            const now = new Date();
+            const etString = now.toLocaleString('en-US', {
+                timeZone: 'America/New_York',
+                weekday: 'short',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+            timeElement.textContent = etString + " ET";
+        }
+    }
+    
+    function buildCards() {
+        const container = document.getElementById('marketsGrid');
+        container.innerHTML = '';
+        cardRefs.clear();
+        
+        marketsNY.forEach((market, idx) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.id = `card-${idx}`;
+            card.innerHTML = `
+                <div class="session-header">
+                    <div class="session-name">${market.name}</div>
+                    <span class="status-badge" id="statusBadge-${idx}">--</span>
+                </div>
+                <div class="timer-block">
+                    <div class="countdown-label" id="countdownLabel-${idx}">--</div>
+                    <div class="countdown" id="timerDisplay-${idx}">--:--:--</div>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-fill" id="progressFill-${idx}" style="width: 0%;"></div>
+                </div>
+                <div class="session-details">
+                    <div class="session-range">
+                        <span class="clock-icon">⌚</span>
+                        <span class="range-text">${market.openTimeET} – ${market.closeTimeET} ET</span>
+                    </div>
+                    <div class="scheduled-line" id="scheduledLine-${idx}">Scheduled for ...</div>
+                </div>
+            `;
+            container.appendChild(card);
+            cardRefs.set(idx, {
+                statusSpan: document.getElementById(`statusBadge-${idx}`),
+                countdownLabel: document.getElementById(`countdownLabel-${idx}`),
+                timerSpan: document.getElementById(`timerDisplay-${idx}`),
+                progressFill: document.getElementById(`progressFill-${idx}`),
+                scheduledLine: document.getElementById(`scheduledLine-${idx}`)
+            });
+        });
+    }
+    
+    function updateAllTimers() {
+        for (let i = 0; i < marketsNY.length; i++) {
+            const m = marketsNY[i];
+            const { openTimeET, closeTimeET, allowSundayOpen } = m;
+            if (!openTimeET || !closeTimeET) {
+                const ref = cardRefs.get(i);
+                if (ref) {
+                    ref.statusSpan.innerHTML = "⚠️ ERROR";
+                    ref.statusSpan.className = "status-badge closed";
+                    ref.timerSpan.innerText = "invalid";
+                    if (ref.progressFill) ref.progressFill.style.width = "0%";
+                }
+                continue;
+            }
+            const session = getSessionStatusWithProgress(openTimeET, closeTimeET, allowSundayOpen);
+            const ref = cardRefs.get(i);
+            if (!ref) continue;
+            
+            const dotHtml = `<span class="dot">●</span>`;
+            const statusText = session.status.toUpperCase();
+            ref.statusSpan.innerHTML = `${dotHtml} ${statusText}`;
+            ref.statusSpan.className = `status-badge ${session.status}`;
+            
+            ref.countdownLabel.innerText = session.nextEventType === 'open' ? 'OPENS IN' : 'CLOSES IN';
+            ref.timerSpan.innerText = session.countdown;
+            if (ref.progressFill) {
+                ref.progressFill.style.width = `${session.progress}%`;
+                ref.progressFill.className = `progress-fill ${session.status}`;
+            }
+            ref.scheduledLine.innerText = `Scheduled for ${session.scheduledTime} ET`;
+        }
+    }
+    
+    function init() {
+        buildCards();
+        updateAllTimers();
+        updateCurrentTime();
+        if (intervalId) clearInterval(intervalId);
+        intervalId = setInterval(() => {
+            updateAllTimers();
+            updateCurrentTime();
+        }, 1000);
+    }
+    
+    init();
+    console.log("✅ Original color scheme restored. Name changed to NEW YORK.");
+</script>
+</body>
+</html>
